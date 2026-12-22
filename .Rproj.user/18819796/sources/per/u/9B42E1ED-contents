@@ -1,0 +1,20 @@
+#load dataset
+data("eurodist")
+
+#column labels
+labels("eurodist")
+
+summary(eurodist)
+
+head(eurodist)
+
+head(as.matrix(eurodist))
+
+#visualize the distances
+fviz_dist( eurodist)
+plot ( hclust ( eurodist ) )
+
+#rectangles around clusters
+rect.hclust(hclust(eurodist), h = 1000)
+rect.hclust(hclust(eurodist), h=5)
+

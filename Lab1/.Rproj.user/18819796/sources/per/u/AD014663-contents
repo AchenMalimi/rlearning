@@ -1,0 +1,31 @@
+data (" mtcars")
+head(mtcars, 3)
+
+dim(mtcars)
+nrow(mtcars)
+ncol(mtcars)
+rownames(mtcars)
+colnames(mtcars)
+
+
+mtcars["Mazda RX4",]
+
+mtcars[2,3]
+
+mtcars[i,]
+columns mtcars[,j] 
+mtcars[i,j]
+
+
+
+#exercise 2
+
+#plot(mtcars[,c("mpg","qsec") ],col="blue")
+
+#text(mtcars[,c("mpg","qsec")],row.names(mtcars),cex =.7,pos =3,col="darkgreen")
+
+#abline (h =18,col="lightgray",lty ="dotted")
+#abline(v =25,col="lightgray",lty ="dotted")
+
+max(mtcars$mpg)
+min(mtcars$qsec)}

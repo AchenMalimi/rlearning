@@ -1,0 +1,10 @@
+#xy= data.frame(x=-10:10, y=(-10:10)^2)
+#plot (xy , type="1", col="green")
+
+#plot (xy , type ="l", col=" blue")
+
+
+my.parabola= function(x) x ^2
+plot(my.parabola)
+
+plot (cosh,-10, 10 , col="green")

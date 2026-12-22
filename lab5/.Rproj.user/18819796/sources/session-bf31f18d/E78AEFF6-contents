@@ -1,0 +1,286 @@
+#=========================================================
+# Cryptocurrency Pair Clustering using PCA + K-Means
+#=========================================================
+
+library(xts)
+library(zoo)
+library(factoextra)
+library(corrplot)
+library(kohonen)
+
+
+#---------------------------------------------------------
+# Load Data
+#---------------------------------------------------------
+
+candles <- read.csv("C:/Users/User/Desktop/crypto-candles.csv")
+
+candles$TIMESTAMP <- as.POSIXct(candles$TIMESTAMP)
+
+head(candles)
+
+
+#---------------------------------------------------------
+# Create Price Matrix
+# Rows = Dates
+# Columns = Cryptocurrency pairs
+#---------------------------------------------------------
+
+all_pairs <- unique(candles$SYMBOL)
+
+prices <- NULL
+
+for(pair in all_pairs){
+  
+  temp <- candles[candles$SYMBOL == pair, ]
+  
+  temp <- as.xts(
+    temp$CLOSE,
+    order.by = temp$TIMESTAMP
+  )
+  
+  prices <- cbind(prices, temp)
+}
+
+colnames(prices) <- all_pairs
+
+
+head(prices)
+
+
+#---------------------------------------------------------
+# Handle Missing Values
+#---------------------------------------------------------
+
+prices <- na.locf(prices, fromLast = TRUE)
+prices <- na.omit(prices)
+
+
+#---------------------------------------------------------
+# Calculate Log Returns
+#---------------------------------------------------------
+
+log_returns <- diff(
+  log(prices)
+)
+
+log_returns <- na.omit(log_returns)
+
+
+#---------------------------------------------------------
+# Transpose Data
+#
+# Rows    = Cryptocurrency pairs
+# Columns = Daily returns
+#
+# This allows clustering of cryptocurrencies
+#---------------------------------------------------------
+
+crypto_pairs <- t(log_returns)
+
+head(crypto_pairs)
+
+
+#---------------------------------------------------------
+# Scale Cryptocurrency Returns
+#---------------------------------------------------------
+
+crypto_scaled_pairs <- scale(crypto_pairs)
+
+
+#---------------------------------------------------------
+# Correlation Matrix
+#---------------------------------------------------------
+
+corr_matrix <- cor(
+  crypto_scaled_pairs,
+  method = "pearson"
+)
+
+corrplot(
+  corr_matrix,
+  method = "color",
+  type = "upper",
+  tl.cex = 0.7,
+  title = "Cryptocurrency Return Correlation"
+)
+
+
+#=========================================================
+# PCA
+#=========================================================
+
+crypto_pca_pairs <- prcomp(
+  crypto_scaled_pairs,
+  center = TRUE,
+  scale. = TRUE
+)
+
+
+# PCA variance
+summary(crypto_pca_pairs)
+
+
+# Scree plot
+
+fviz_eig(
+  crypto_pca_pairs,
+  addlabels = TRUE,
+  title = "PCA Variance Explained"
+)
+
+
+#---------------------------------------------------------
+# PCA Variable Circle
+#---------------------------------------------------------
+# Shows contribution of return dimensions
+
+fviz_pca_var(
+  crypto_pca_pairs,
+  col.var = "contrib",
+  gradient.cols = c("blue","yellow","red"),
+  repel = TRUE,
+  title = "PCA Correlation Circle"
+)
+
+
+
+#=========================================================
+# K-MEANS CLUSTERING
+#=========================================================
+
+set.seed(123)
+
+crypto_kmeans <- kmeans(
+  crypto_scaled_pairs,
+  centers = 2,
+  nstart = 25
+)
+
+
+# Cluster assignments
+
+crypto_clusters <- data.frame(
+  Crypto = rownames(crypto_pairs),
+  Cluster = crypto_kmeans$cluster
+)
+
+crypto_clusters
+
+
+
+#---------------------------------------------------------
+# Average Returns to Identify Bullish/Bearish
+#---------------------------------------------------------
+
+avg_returns <- rowMeans(crypto_pairs)
+
+cluster_results <- data.frame(
+  Crypto = rownames(crypto_pairs),
+  Average_Return = avg_returns,
+  Cluster = crypto_kmeans$cluster
+)
+
+cluster_results
+
+
+# Mean return per cluster
+
+cluster_summary <- aggregate(
+  Average_Return ~ Cluster,
+  data = cluster_results,
+  mean
+)
+
+cluster_summary
+
+
+
+#=========================================================
+# PCA CLUSTER VISUALIZATION
+#=========================================================
+
+fviz_pca_ind(
+  crypto_pca_pairs,
+  geom = "point",
+  col.ind = crypto_kmeans$cluster,
+  palette = c("green","red"),
+  addEllipses = TRUE,
+  repel = TRUE,
+  title = "Cryptocurrency Bullish and Bearish Clusters"
+)
+
+
+
+#=========================================================
+# Distance Matrix
+#=========================================================
+
+crypto_dist <- dist(
+  crypto_scaled_pairs,
+  method = "euclidean"
+)
+
+
+heatmap(
+  as.matrix(crypto_dist),
+  main = "Distance Matrix Between Cryptocurrencies"
+)
+
+
+
+#=========================================================
+# Hierarchical Clustering
+#=========================================================
+
+crypto_hc <- hclust(
+  crypto_dist,
+  method = "ward.D2"
+)
+
+
+plot(
+  crypto_hc,
+  main = "Hierarchical Clustering of Cryptocurrency Returns",
+  xlab = "Cryptocurrency Pairs",
+  sub = "",
+  cex = 0.8
+)
+
+
+rect.hclust(
+  crypto_hc,
+  k = 2,
+  border = c("green","red")
+)
+
+
+
+#=========================================================
+# Self Organizing Map (SOM)
+#=========================================================
+
+som_grid <- somgrid(
+  xdim = 5,
+  ydim = 5,
+  topo = "hexagonal"
+)
+
+
+set.seed(123)
+
+crypto_som <- som(
+  crypto_scaled_pairs,
+  grid = som_grid,
+  rlen = 2000
+)
+
+
+plot(
+  crypto_som,
+  type = "mapping",
+  shape = "straight",
+  labels = rownames(crypto_pairs),
+  cex = 0.8,
+  main = "SOM Cryptocurrency Similarity Map"
+)

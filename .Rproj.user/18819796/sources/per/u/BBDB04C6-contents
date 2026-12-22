@@ -1,0 +1,7 @@
+plot (mtcars)
+
+pc= prcomp(scale(mtcars))
+
+biplot (pc, cex=.3)
+
+barplot(pc$sdev, main= "standard dev")

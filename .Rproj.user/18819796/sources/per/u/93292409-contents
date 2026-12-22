@@ -1,0 +1,42 @@
+#load data
+data(mtcars)
+
+#load the labels/ columns
+labels(mtcars)
+
+#trial to see the data matrix
+head(mtcars)
+head(as.matrix(mtcars))
+
+library(factoextra)
+
+#to visualize using the factoextra library you need to make a distance matrix for the dataset,
+distancematrix= get_dist(mtcars)
+
+#then visualize the distance matrix as a heatmap (Unscaled)
+fviz_dist(distancematrix)
+
+#scaled
+dismatrix= dist(scale(mtcars))
+fviz_dist(dismatrix)
+
+
+
+
+#dscaled= scale(mtcars)
+#hresult= hcut(dscaled, k=5, stand=TRUE, hc_method = "complete")
+#fviz_cluster(hresult, main = "Hierachical Clustor Plot")
+
+#dendogram- 
+plot(hclust(distancematrix))
+
+hd= dist(scale(mtcars), method = "manhattan")
+plot(hclust(hd))
+
+
+hdz= dist(scale(mtcars), method = "euclidean")
+plot(hclust(hdz))
+
+myk= kmeans(scale(mtcars), centers = 5)
+
+fviz_cluster(myk, data = scale(mtcars))

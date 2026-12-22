@@ -1,0 +1,2 @@
+cfblue = data.frame ( year = 2025:2029 , outflow = c(300 ,0 ,0 ,0 ,0), 
+                            inflow = c (0,320 ,380 ,450 ,500))
